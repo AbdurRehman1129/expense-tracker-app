@@ -2,6 +2,9 @@ export type DbErrorCode =
   | 'INSUFFICIENT_DUE'
   | 'DUE_IN_USE'
   | 'LOCKED_ENTRY'
+  | 'NO_INCOME'
+  | 'INSUFFICIENT_BALANCE'
+  | 'INCOME_IN_USE'
   | 'BACKUP_TOO_NEW'
   | 'INVALID_BACKUP';
 

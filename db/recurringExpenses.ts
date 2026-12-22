@@ -1,4 +1,7 @@
-import { getDatabase } from './database';
+import { getDatabase, runInTransaction } from './database';
+import { assertCanSpend } from './balance';
+import { insertExpenseRow } from './expenses';
+import { round2 } from '../utils/money';
 import { RecurringExpense, RecurringFrequency } from '../types';
 import { todayString, advanceByFrequency, parseDateString } from '../utils/date';
 
@@ -116,3 +119,35 @@ export async function advanceNextDueDate(id: number, frequency: RecurringFrequen
     [newDate, id]
   );
 }
+
+/**
+ * Adds the expenses for one or more due dates of a recurring item AND moves its
+ * next due date forward, as one all-or-nothing step. If your balance cannot
+ * cover them all (DbError NO_INCOME / INSUFFICIENT_BALANCE), nothing is added
+ * and the item stays due.
+ */
+export async function confirmRecurringDue(item: RecurringExpense, dueDates: string[]): Promise<void> {
+  if (dueDates.length === 0) return;
+
+  await runInTransaction(async () => {
+    const db = await getDatabase();
+    await assertCanSpend(round2(item.amount * dueDates.length));
+
+    for (const date of dueDates) {
+      await insertExpenseRow(db, {
+        amount: item.amount,
+        category_id: item.category_id,
+        date,
+        note: item.note ?? undefined,
+        payment_method: item.payment_method ?? undefined,
+      });
+    }
+
+    // One step after the last paid date = first date in the future.
+    const next = advanceByFrequency(dueDates[dueDates.length - 1], item.frequency, item.anchor_day);
+    await db.runAsync(
+      'UPDATE recurring_expenses SET next_due_date = ?, last_notified_date = NULL WHERE id = ?',
+      [next, item.id]
+    );
+  });
+}

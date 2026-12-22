@@ -15,6 +15,7 @@ import { useThemedStyles } from '@/contexts/ThemeContext';
 import { AppColors } from '@/constants/colors';
 import { formatMoney } from '@/utils/money';
 import { openHistory, openIncomeEditor } from '@/utils/navigation';
+import { handleBalanceError } from '@/utils/dialogs';
 
 export default function IncomeScreen() {
   const styles = useThemedStyles(makeStyles);
@@ -94,6 +95,7 @@ export default function IncomeScreen() {
 
           Alert.alert('Success', 'Income deleted successfully!');
         } catch (error) {
+          if (handleBalanceError(error)) return;
           console.error('Failed to delete income:', error);
 
           Alert.alert(

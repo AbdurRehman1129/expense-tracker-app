@@ -2,6 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { getSetting } from '@/db/settings';
 import { hasExpenseLoggedToday } from '@/db/expenses';
+import { formatMoney } from '@/utils/money';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -42,7 +43,7 @@ export async function sendBudgetExceededNotification(categoryName: string, spent
   await Notifications.scheduleNotificationAsync({
     content: {
       title: 'Budget Exceeded',
-      body: `You've spent Rs ${spent.toFixed(0)} on ${categoryName} this month — over your Rs ${limit.toFixed(0)} budget.`,
+      body: `You've spent ${formatMoney(spent)} on ${categoryName} this month — over your ${formatMoney(limit)} budget.`,
     },
     trigger: null,
   });
@@ -51,7 +52,7 @@ export async function sendRecurringDueNotification(categoryName: string, amount:
   await Notifications.scheduleNotificationAsync({
     content: {
       title: 'Recurring Payment Due',
-      body: `Your recurring payment for ${categoryName} (Rs ${amount.toFixed(0)}) is due. Open the app to add it.`,
+      body: `Your recurring payment for ${categoryName} (${formatMoney(amount)}) is due. Open the app to add it.`,
     },
     trigger: null,
   });
@@ -116,4 +117,4 @@ export async function scheduleSnoozeReminder(minutes: number) {
     },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: target },
   });
-}
+}

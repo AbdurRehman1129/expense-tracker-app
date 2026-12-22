@@ -1,4 +1,5 @@
-import { getDatabase } from './database';
+import { getDatabase, runInTransaction } from './database';
+import { assertCanReduceIncome } from './balance';
 import { Income } from '../types';
 
 export async function getAllIncome(): Promise<Income[]> {
@@ -58,24 +59,38 @@ export async function addIncome(income: {
   return result.lastInsertRowId;
 }
 
-/** Updates only the fields you pass; everything else keeps its current value. */
+/**
+ * Updates only the fields you pass; everything else keeps its current value.
+ * Lowering the amount is refused (INCOME_IN_USE) if it would push the balance below zero.
+ */
 export async function updateIncome(id: number, updates: Partial<Income>): Promise<void> {
-  const db = await getDatabase();
-  const existing = await db.getFirstAsync<Income>('SELECT * FROM income WHERE id = ?', [id]);
-  if (!existing) return;
+  await runInTransaction(async () => {
+    const db = await getDatabase();
+    const existing = await db.getFirstAsync<Income>('SELECT * FROM income WHERE id = ?', [id]);
+    if (!existing) return;
 
-  const pick = <K extends keyof Income>(key: K): Income[K] =>
-    (updates[key] !== undefined ? updates[key] : existing[key]) as Income[K];
+    if (updates.amount !== undefined) await assertCanReduceIncome(updates.amount, existing.amount);
 
-  await db.runAsync(
-    'UPDATE income SET amount = ?, source = ?, date = ?, note = ?, updated_at = ? WHERE id = ?',
-    [pick('amount'), pick('source'), pick('date'), pick('note'), new Date().toISOString(), id]
-  );
+    const pick = <K extends keyof Income>(key: K): Income[K] =>
+      (updates[key] !== undefined ? updates[key] : existing[key]) as Income[K];
+
+    await db.runAsync(
+      'UPDATE income SET amount = ?, source = ?, date = ?, note = ?, updated_at = ? WHERE id = ?',
+      [pick('amount'), pick('source'), pick('date'), pick('note'), new Date().toISOString(), id]
+    );
+  });
 }
 
+/** Deletes an income entry, unless the money was already spent (INCOME_IN_USE). */
 export async function deleteIncome(id: number): Promise<void> {
-  const db = await getDatabase();
-  await db.runAsync('DELETE FROM income WHERE id = ?', [id]);
+  await runInTransaction(async () => {
+    const db = await getDatabase();
+    const existing = await db.getFirstAsync<Income>('SELECT * FROM income WHERE id = ?', [id]);
+    if (!existing) return;
+
+    await assertCanReduceIncome(0, existing.amount);
+    await db.runAsync('DELETE FROM income WHERE id = ?', [id]);
+  });
 }
 
 export async function getTotalIncome(startDate?: string, endDate?: string): Promise<number> {

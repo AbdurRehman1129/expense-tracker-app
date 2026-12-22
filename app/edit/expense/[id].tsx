@@ -12,8 +12,9 @@ import { getAllCategories } from '@/db/categories';
 import { deleteExpense, getExpenseById, updateExpense } from '@/db/expenses';
 import { useRecord } from '@/hooks/use-record';
 import { scheduleDailyReminder } from '@/utils/notifications';
-import { confirmDelete, notifySaved } from '@/utils/dialogs';
+import { confirmDelete, handleBalanceError, notifySaved } from '@/utils/dialogs';
 import { Category } from '@/types';
+import { AvailableBalanceHint } from '@/components/AvailableBalanceHint';
 
 type Form = { amount: string; categoryId: number | null; date: string; payment: string | null; note: string };
 
@@ -75,6 +76,7 @@ export default function EditExpenseScreen() {
       scheduleDailyReminder().catch((err) => console.error('Failed to reschedule reminder:', err));
       notifySaved('Expense updated.', () => router.back());
     } catch (err) {
+      if (handleBalanceError(err)) return;
       console.error('Failed to update expense:', err);
       Alert.alert('Could not save', 'Something went wrong while saving. Please try again.');
     } finally {
@@ -110,6 +112,10 @@ export default function EditExpenseScreen() {
               placeholder="0"
               value={form.amount}
               onChangeText={(amount) => set({ amount })}
+            />
+            <AvailableBalanceHint
+              amount={form.amount}
+              oldAmount={state.status === 'ready' ? state.record.amount : 0}
             />
           </FormField>
           <FormField label="Category">

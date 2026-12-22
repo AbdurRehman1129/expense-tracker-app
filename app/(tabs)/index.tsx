@@ -5,12 +5,14 @@ import { PieChart } from 'react-native-chart-kit';
 
 import { getTotalExpenses, getExpensesByCategory } from '@/db/expenses';
 import { getTotalIncome } from '@/db/income';
+import { getAvailableBalance } from '@/db/balance';
 import { getDonationTotals } from '@/db/donations';
 import { getMonthRange } from '@/utils/dateRanges';
 import { getAllBudgetsWithCategory, BudgetWithCategory } from '@/db/budgets';
 import { AppText } from '@/components/ui/AppText';
 import { useTheme, useThemedStyles } from '@/contexts/ThemeContext';
 import { AppColors } from '@/constants/colors';
+import { formatMoney } from '@/utils/money';
 
 type RangeMode = 'month' | 'all';
 type CategoryTotal = { category_id: number; category_name: string; total: number };
@@ -23,6 +25,7 @@ export default function DashboardScreen() {
   const [mode, setMode] = useState<RangeMode>('month');
   const [totalExpense, setTotalExpense] = useState(0);
   const [totalIncome, setTotalIncome] = useState(0);
+  const [available, setAvailable] = useState(0); // all-time, NOT affected by the month toggle
   const [donationTotals, setDonationTotals] = useState({ zakat: 0, sadqa: 0 });
   const [categoryData, setCategoryData] = useState<CategoryTotal[]>([]);
   const [budgets, setBudgets] = useState<BudgetWithCategory[]>([]);
@@ -37,13 +40,14 @@ export default function DashboardScreen() {
       end = range.end;
     }
 
-    const [expense, income, zakat, sadqa, byCategory, budgetList] = await Promise.all([
+    const [expense, income, zakat, sadqa, byCategory, budgetList, availableNow] = await Promise.all([
       getTotalExpenses(start, end),
       getTotalIncome(start, end),
       getDonationTotals('zakat', start, end),
       getDonationTotals('sadqa', start, end),
       getExpensesByCategory(start, end),
       getAllBudgetsWithCategory(),
+      getAvailableBalance(),
     ]);
 
     setTotalExpense(expense);
@@ -51,6 +55,7 @@ export default function DashboardScreen() {
     setDonationTotals({ zakat, sadqa});
     setCategoryData(byCategory);
     setBudgets(budgetList);
+    setAvailable(availableNow);
   }, []);
 
   useFocusEffect(
@@ -59,7 +64,7 @@ export default function DashboardScreen() {
     }, [mode, loadData])
   );
 
-  const balance = totalIncome - totalExpense;
+  const shownBalance = Math.max(0, available); // never show a negative balance
 
   const chartData = categoryData.map((cat, index) => ({
     name: cat.category_name,
@@ -95,18 +100,28 @@ export default function DashboardScreen() {
       <View style={styles.mainCards}>
         <View style={[styles.mainCard, { backgroundColor: '#16a34a' }]}>
           <AppText style={styles.mainCardLabel}>Income</AppText>
-          <AppText style={styles.mainCardAmount}>Rs {totalIncome.toFixed(0)}</AppText>
+          <AppText style={styles.mainCardAmount}>{formatMoney(totalIncome)}</AppText>
         </View>
         <View style={[styles.mainCard, { backgroundColor: '#dc2626' }]}>
           <AppText style={styles.mainCardLabel}>Expense</AppText>
-          <AppText style={styles.mainCardAmount}>Rs {totalExpense.toFixed(0)}</AppText>
+          <AppText style={styles.mainCardAmount}>{formatMoney(totalExpense)}</AppText>
         </View>
       </View>
 
-      <View style={[styles.balanceCard, { backgroundColor: balance >= 0 ? '#2563eb' : '#dc2626' }]}>
-        <AppText style={styles.balanceLabel}>Balance</AppText>
-        <AppText style={styles.balanceAmount}>Rs {balance.toFixed(0)}</AppText>
+      <View style={[styles.balanceCard, { backgroundColor: shownBalance > 0 ? '#2563eb' : '#6b7280' }]}>
+        <AppText style={styles.balanceLabel}>Available Balance</AppText>
+        <AppText style={styles.balanceAmount}>{formatMoney(shownBalance)}</AppText>
+        <AppText style={styles.balanceCaption}>All time: income minus expenses</AppText>
       </View>
+
+      {available < 0 && (
+        <View style={styles.warningBanner}>
+          <AppText style={styles.warningText}>
+            Your balance is {formatMoney(available)} because of older entries. Add at least{' '}
+            {formatMoney(-available)} of income to keep adding expenses.
+          </AppText>
+        </View>
+      )}
 
       <TouchableOpacity style={styles.incomeButton} onPress={() => router.push('/income')}>
         <AppText style={styles.incomeButtonText}>+ Log Income</AppText>
@@ -116,11 +131,11 @@ export default function DashboardScreen() {
       <View style={styles.donationRow}>
         <View style={[styles.donationCard, { backgroundColor: '#7c3aed' }]}>
           <AppText style={styles.donationLabel}>Zakat</AppText>
-          <AppText style={styles.donationAmount}>Rs {donationTotals.zakat.toFixed(0)}</AppText>
+          <AppText style={styles.donationAmount}>{formatMoney(donationTotals.zakat)}</AppText>
         </View>
         <View style={[styles.donationCard, { backgroundColor: '#0891b2' }]}>
           <AppText style={styles.donationLabel}>Sadqa</AppText>
-          <AppText style={styles.donationAmount}>Rs {donationTotals.sadqa.toFixed(0)}</AppText>
+          <AppText style={styles.donationAmount}>{formatMoney(donationTotals.sadqa)}</AppText>
         </View>
       </View>
 
@@ -163,7 +178,7 @@ export default function DashboardScreen() {
               <View style={styles.budgetItemHeader}>
                 <AppText style={styles.budgetCategoryName}>{b.category_name}</AppText>
                 <AppText style={[styles.budgetAmountText, isOver && styles.budgetOverText]}>
-                  Rs {spent.toFixed(0)} / Rs {b.monthly_limit.toFixed(0)}
+                  {formatMoney(spent)} / {formatMoney(b.monthly_limit)}
                 </AppText>
               </View>
               <View style={styles.progressBarBg}>
@@ -240,4 +255,15 @@ const makeStyles = (c: AppColors) =>
       overflow: 'hidden',
     },
     progressBarFill: { height: '100%', borderRadius: 4 },
+    balanceCaption: { color: '#dbeafe', fontSize: 11, marginTop: 4 },
+    warningBanner: {
+      marginHorizontal: 16,
+      marginBottom: 12,
+      padding: 12,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: c.warning,
+      backgroundColor: c.surface,
+    },
+    warningText: { fontSize: 13, color: c.text, lineHeight: 18 },
   });

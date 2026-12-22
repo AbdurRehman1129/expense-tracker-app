@@ -11,6 +11,7 @@ import { exportCsv, exportPdf } from '@/utils/export';
 import { AppText } from '@/components/ui/AppText';
 import { useTheme, useThemedStyles } from '@/contexts/ThemeContext';
 import { AppColors } from '@/constants/colors';
+import { formatMoney } from '@/utils/money';
 
 type RangeMode = 'month' | 'year' | 'all';
 type TypeFilter = 'all' | 'expense' | 'income' | 'donation';
@@ -173,10 +174,10 @@ export default function ReportsScreen() {
 
       const summaryHtml = `
         <div class="summary">
-          <div class="summary-box"><div class="summary-label">Income</div><div class="summary-amount">Rs ${totalIncome.toFixed(0)}</div></div>
-          <div class="summary-box"><div class="summary-label">Expense</div><div class="summary-amount">Rs ${totalExpense.toFixed(0)}</div></div>
-          <div class="summary-box"><div class="summary-label">Zakat</div><div class="summary-amount">Rs ${zakat.toFixed(0)}</div></div>
-          <div class="summary-box"><div class="summary-label">Sadqa</div><div class="summary-amount">Rs ${sadqa.toFixed(0)}</div></div>
+          <div class="summary-box"><div class="summary-label">Income</div><div class="summary-amount">${formatMoney(totalIncome)}</div></div>
+          <div class="summary-box"><div class="summary-label">Expense</div><div class="summary-amount">${formatMoney(totalExpense)}</div></div>
+          <div class="summary-box"><div class="summary-label">Zakat</div><div class="summary-amount">${formatMoney(zakat)}</div></div>
+          <div class="summary-box"><div class="summary-label">Sadqa</div><div class="summary-amount">${formatMoney(sadqa)}</div></div>
         </div>
       `;
 
@@ -240,13 +241,13 @@ export default function ReportsScreen() {
             {(typeFilter === 'all' || typeFilter === 'income') && (
               <View style={[styles.summaryCard, { backgroundColor: '#16a34a' }]}>
                 <AppText style={styles.summaryLabel}>Income</AppText>
-                <AppText style={styles.summaryAmount}>Rs {totalIncome.toFixed(0)}</AppText>
+                <AppText style={styles.summaryAmount}>{formatMoney(totalIncome)}</AppText>
               </View>
             )}
             {(typeFilter === 'all' || typeFilter === 'expense') && (
               <View style={[styles.summaryCard, { backgroundColor: '#dc2626' }]}>
                 <AppText style={styles.summaryLabel}>Expense</AppText>
-                <AppText style={styles.summaryAmount}>Rs {totalExpense.toFixed(0)}</AppText>
+                <AppText style={styles.summaryAmount}>{formatMoney(totalExpense)}</AppText>
               </View>
             )}
           </View>
@@ -254,11 +255,11 @@ export default function ReportsScreen() {
             <View style={styles.summaryRow}>
               <View style={[styles.summaryCard, { backgroundColor: '#7c3aed' }]}>
                 <AppText style={styles.summaryLabel}>Zakat</AppText>
-                <AppText style={styles.summaryAmount}>Rs {zakat.toFixed(0)}</AppText>
+                <AppText style={styles.summaryAmount}>{formatMoney(zakat)}</AppText>
               </View>
               <View style={[styles.summaryCard, { backgroundColor: '#0891b2' }]}>
                 <AppText style={styles.summaryLabel}>Sadqa</AppText>
-                <AppText style={styles.summaryAmount}>Rs {sadqa.toFixed(0)}</AppText>
+                <AppText style={styles.summaryAmount}>{formatMoney(sadqa)}</AppText>
               </View>
             </View>
           )}

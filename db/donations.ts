@@ -1,6 +1,7 @@
 import { getDatabase, runInTransaction } from './database';
 import { Donation, DonationType } from '../types';
-import { addExpense, updateExpense } from './expenses';
+import { insertExpenseRow, updateExpenseRow } from './expenses';
+import { assertCanSpend } from './balance';
 import { getRawRemaining } from './donationDues';
 import { DbError } from './errors';
 import { round2, toCents } from '../utils/money';
@@ -79,7 +80,8 @@ export async function getDonationsPage(options: DonationPageOptions = {}): Promi
 
 /**
  * Records a donation AND its linked expense in one all-or-nothing step.
- * Throws DbError('INSUFFICIENT_DUE') if it exceeds what is left to donate.
+ * Throws DbError('INSUFFICIENT_DUE') if it exceeds what is left to donate, and
+ * DbError('NO_INCOME' | 'INSUFFICIENT_BALANCE') if your balance cannot cover it.
  */
 export async function addDonation(donation: {
   type: DonationType;
@@ -96,8 +98,9 @@ export async function addDonation(donation: {
 
     const remaining = await getRawRemaining(donation.type);
     if (toCents(donation.amount) > toCents(remaining)) throw insufficient(remaining);
+    await assertCanSpend(donation.amount); // a donation is spending too
 
-    const expenseId = await addExpense({
+    const expenseId = await insertExpenseRow(db, {
       amount: donation.amount,
       category_id: categoryId,
       date: donation.date,
@@ -148,6 +151,7 @@ export async function updateDonation(id: number, updates: Partial<Donation>): Pr
     // Room available = what is left, plus this donation's own old amount if it stays in the same type.
     const room = (await getRawRemaining(type)) + (type === existing.type ? existing.amount : 0);
     if (toCents(amount) > toCents(room)) throw insufficient(room);
+    await assertCanSpend(amount, existing.amount); // only an increase needs balance
 
     await db.runAsync(
       `UPDATE donations SET type = ?, recipient = ?, amount = ?, date = ?, note = ?, updated_at = ? WHERE id = ?`,
@@ -155,7 +159,7 @@ export async function updateDonation(id: number, updates: Partial<Donation>): Pr
     );
 
     if (existing.linked_expense_id) {
-      await updateExpense(existing.linked_expense_id, {
+      await updateExpenseRow(db, existing.linked_expense_id, {
         amount,
         date,
         note: expenseNote(type, recipient),

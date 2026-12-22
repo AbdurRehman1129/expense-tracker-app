@@ -3,7 +3,7 @@ jest.mock('expo-sqlite', () => ({
   openDatabaseAsync: async () => require('../test-utils/dbState').state.current,
 }));
 
-import { setupFreshDb } from '../test-utils/setupDb';
+import { giveIncome, setupFreshDb } from '../test-utils/setupDb';
 import {
   addExpense,
   getAllExpenses,
@@ -21,6 +21,10 @@ beforeEach(async () => {
 });
 
 describe('updateExpense merges instead of overwriting', () => {
+  beforeEach(async () => {
+    await giveIncome(ctx.db);
+  });
+
   it('changing only the note keeps every other field', async () => {
     const id = await addExpense({
       amount: 250,
@@ -75,6 +79,7 @@ describe('updateIncome merges instead of overwriting', () => {
 
 describe('getExpensesPage', () => {
   beforeEach(async () => {
+    await giveIncome(ctx.db);
     for (let day = 1; day <= 5; day++) {
       await addExpense({
         amount: day * 10,
@@ -116,6 +121,10 @@ describe('getExpensesPage', () => {
 });
 
 describe('lookups by id', () => {
+  beforeEach(async () => {
+    await giveIncome(ctx.db);
+  });
+
   it('finds an expense and an income entry, or null', async () => {
     const e = await addExpense({ amount: 5, category_id: 1, date: '2026-10-05' });
     const i = await addIncome({ amount: 9, date: '2026-10-05' });

@@ -17,7 +17,7 @@ import { deleteIncome, getIncomePage } from '@/db/income';
 import { deleteDonation, getDonationsPage } from '@/db/donations';
 import { Category, Donation, Expense, Income } from '@/types';
 import { getMonthRange, getYearRange } from '@/utils/date';
-import { confirmDelete } from '@/utils/dialogs';
+import { confirmDelete, handleBalanceError } from '@/utils/dialogs';
 import {
   HistoryTab,
   openDonationEditor,
@@ -147,6 +147,7 @@ export default function HistoryScreen() {
         }
         await reload();
       } catch (err) {
+        if (handleBalanceError(err)) return;
         console.error('Failed to delete:', err);
         Alert.alert('Could not delete', 'Something went wrong. Please try again.');
       }

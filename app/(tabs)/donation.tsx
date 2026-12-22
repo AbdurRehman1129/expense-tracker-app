@@ -17,6 +17,8 @@ import { useThemedStyles } from '@/contexts/ThemeContext';
 import { AppColors } from '@/constants/colors';
 import { formatMoney } from '@/utils/money';
 import { openDonationEditor, openHistory } from '@/utils/navigation';
+import { AvailableBalanceHint } from '@/components/AvailableBalanceHint';
+import { handleBalanceError } from '@/utils/dialogs';
 
 const TYPES: { key: DonationType; label: string }[] = [
   { key: 'zakat', label: 'Zakat' },
@@ -116,6 +118,7 @@ export default function DonationScreen() {
       await loadData();
       return;
     }
+    if (handleBalanceError(error)) return;
     console.error('Failed to save donation:', error);
 
     Alert.alert(
@@ -216,6 +219,7 @@ export default function DonationScreen() {
           value={amount}
           onChangeText={setAmount}
         />
+        <AvailableBalanceHint amount={amount} />
 
         <AppText style={styles.label}>To Whom</AppText>
         <TextField

@@ -2,13 +2,14 @@ import { Alert } from 'react-native';
 import {
   getDueRecurringExpenses,
   markNotifiedToday,
-  advanceNextDueDate,
+  confirmRecurringDue,
 } from '@/db/recurringExpenses';
-import { addExpense } from '@/db/expenses';
 import { getAllCategories } from '@/db/categories';
 import { sendRecurringDueNotification } from '@/utils/notifications';
 import { todayString } from '@/utils/date';
 import { getMissedDueDates } from '@/utils/recurringDates';
+import { formatMoney } from '@/utils/money';
+import { handleBalanceError } from '@/utils/dialogs';
 
 export async function checkAndPromptRecurringExpenses() {
   const dueItems = await getDueRecurringExpenses();
@@ -27,8 +28,8 @@ export async function checkAndPromptRecurringExpenses() {
 
     const message =
       missed.length === 1
-        ? `${categoryName} — Rs ${item.amount.toFixed(0)} is due. Add it now?`
-        : `${categoryName} — Rs ${item.amount.toFixed(0)}: ${missed.length} payments are due ` +
+        ? `${categoryName} — ${formatMoney(item.amount)} is due. Add it now?`
+        : `${categoryName} — ${formatMoney(item.amount)}: ${missed.length} payments are due ` +
           `(since ${missed[0]}). Add all ${missed.length}?`;
 
     await new Promise<void>((resolve) => {
@@ -45,20 +46,14 @@ export async function checkAndPromptRecurringExpenses() {
             text: missed.length === 1 ? 'Add' : `Add all (${missed.length})`,
             onPress: async () => {
               try {
-                for (const dueDate of missed) {
-                  await addExpense({
-                    amount: item.amount,
-                    category_id: item.category_id,
-                    date: dueDate,
-                    note: item.note ?? undefined,
-                    payment_method: item.payment_method ?? undefined,
-                  });
-                }
-                // One step after the last missed date = first date in the future.
-                await advanceNextDueDate(item.id, item.frequency, missed[missed.length - 1]);
+                // All the missed payments and the new due date are saved together, or not at all.
+                await confirmRecurringDue(item, missed);
               } catch (err) {
-                console.error('Failed to add recurring expense:', err);
-                Alert.alert('Could not add', 'Something went wrong while adding the recurring expense.');
+                // Balance too low: nothing was added and the payment stays due.
+                if (!handleBalanceError(err)) {
+                  console.error('Failed to add recurring expense:', err);
+                  Alert.alert('Could not add', 'Something went wrong while adding the recurring expense.');
+                }
               }
               resolve();
             },

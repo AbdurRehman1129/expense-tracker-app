@@ -1,4 +1,6 @@
+import type { SQLiteDatabase } from 'expo-sqlite';
 import { getDatabase, runInTransaction } from './database';
+import { assertCanSpend } from './balance';
 import { Expense } from '../types';
 import { todayString } from '../utils/date';
 
@@ -12,7 +14,7 @@ export async function getExpenseById(id: number): Promise<Expense | null> {
   return db.getFirstAsync<Expense>('SELECT * FROM expenses WHERE id = ?', [id]);
 }
 
-export async function addExpense(expense: {
+export type NewExpense = {
   amount: number;
   category_id: number;
   date: string;
@@ -20,8 +22,13 @@ export async function addExpense(expense: {
   payment_method?: string;
   source?: 'manual' | 'donation';
   linked_donation_id?: number;
-}): Promise<number> {
-  const db = await getDatabase();
+};
+
+/**
+ * Inserts the row with NO balance check and NO transaction. Only for code that
+ * already checked the balance inside its own transaction (donations, recurring).
+ */
+export async function insertExpenseRow(db: SQLiteDatabase, expense: NewExpense): Promise<number> {
   const result = await db.runAsync(
     `INSERT INTO expenses (amount, category_id, date, note, payment_method, source, linked_donation_id)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -39,11 +46,26 @@ export async function addExpense(expense: {
 }
 
 /**
- * Updates only the fields you pass; everything else keeps its current value.
+ * Adds an expense, but only if your balance covers it.
+ * Throws DbError('NO_INCOME') or DbError('INSUFFICIENT_BALANCE') and saves nothing otherwise.
+ */
+export async function addExpense(expense: NewExpense): Promise<number> {
+  return runInTransaction(async () => {
+    await assertCanSpend(expense.amount);
+    const db = await getDatabase();
+    return insertExpenseRow(db, expense);
+  });
+}
+
+/**
+ * Updates only the fields you pass, with NO balance check and NO transaction.
  * (The old version wrote NULL into every field you did not pass.)
  */
-export async function updateExpense(id: number, updates: Partial<Expense>): Promise<void> {
-  const db = await getDatabase();
+export async function updateExpenseRow(
+  db: SQLiteDatabase,
+  id: number,
+  updates: Partial<Expense>
+): Promise<void> {
   const existing = await db.getFirstAsync<Expense>('SELECT * FROM expenses WHERE id = ?', [id]);
   if (!existing) return;
 
@@ -64,6 +86,21 @@ export async function updateExpense(id: number, updates: Partial<Expense>): Prom
       id,
     ]
   );
+}
+
+/**
+ * Edits an expense. Raising the amount is checked against your balance
+ * (only the increase counts); lowering it is always allowed.
+ */
+export async function updateExpense(id: number, updates: Partial<Expense>): Promise<void> {
+  await runInTransaction(async () => {
+    const db = await getDatabase();
+    const existing = await db.getFirstAsync<Expense>('SELECT * FROM expenses WHERE id = ?', [id]);
+    if (!existing) return;
+
+    if (updates.amount !== undefined) await assertCanSpend(updates.amount, existing.amount);
+    await updateExpenseRow(db, id, updates);
+  });
 }
 
 /** Deletes an expense; if it belongs to a donation, that donation goes with it (all-or-nothing). */

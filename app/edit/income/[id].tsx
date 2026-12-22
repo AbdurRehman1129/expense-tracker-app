@@ -8,7 +8,7 @@ import { FormTextInput } from '@/components/ui/FormTextInput';
 import { DateInputField } from '@/components/ui/DateInputField';
 import { deleteIncome, getIncomeById, updateIncome } from '@/db/income';
 import { useRecord } from '@/hooks/use-record';
-import { confirmDelete, notifySaved } from '@/utils/dialogs';
+import { confirmDelete, handleBalanceError, notifySaved } from '@/utils/dialogs';
 
 type Form = { amount: string; source: string; date: string; note: string };
 
@@ -48,6 +48,7 @@ export default function EditIncomeScreen() {
       });
       notifySaved('Income updated.', () => router.back());
     } catch (err) {
+      if (handleBalanceError(err)) return;
       console.error('Failed to update income:', err);
       Alert.alert('Could not save', 'Something went wrong while saving. Please try again.');
     } finally {
@@ -61,6 +62,7 @@ export default function EditIncomeScreen() {
         await deleteIncome(incomeId);
         router.back();
       } catch (err) {
+        if (handleBalanceError(err)) return;
         console.error('Failed to delete income:', err);
         Alert.alert('Could not delete', 'Something went wrong. Please try again.');
       }

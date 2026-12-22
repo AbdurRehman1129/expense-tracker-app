@@ -15,6 +15,7 @@ export interface Expense {
   source: 'manual' | 'donation';
   linked_donation_id: number | null;
   created_at: string;
+  updated_at?: string | null;
 }
 
 export interface Income {
@@ -24,6 +25,7 @@ export interface Income {
   date: string;
   note: string | null;
   created_at: string;
+  updated_at?: string | null;
 }
 
 export type DonationType = 'zakat' | 'sadqa' ;
@@ -38,6 +40,7 @@ export interface Donation {
   linked_income_id: number | null;
   linked_expense_id: number | null;
   created_at: string;
+  updated_at?: string | null;
 }
 
 export interface Budget {
@@ -54,6 +57,7 @@ export interface DonationDue {
   note: string | null;
   linked_income_id: number | null;
   created_at: string;
+  updated_at?: string | null;
 }
 
 export type RecurringFrequency = 'daily' | 'weekly' | 'monthly';

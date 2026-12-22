@@ -12,9 +12,10 @@ import { deleteDonation, getDonationById, updateDonation } from '@/db/donations'
 import { getRemaining } from '@/db/donationDues';
 import { isDbError } from '@/db/errors';
 import { useRecord } from '@/hooks/use-record';
-import { confirmDelete, notifySaved } from '@/utils/dialogs';
+import { confirmDelete, handleBalanceError, notifySaved } from '@/utils/dialogs';
 import { formatMoney, toCents } from '@/utils/money';
 import { DonationType } from '@/types';
+import { AvailableBalanceHint } from '@/components/AvailableBalanceHint';
 
 type Form = { type: DonationType; amount: string; recipient: string; date: string; note: string };
 
@@ -77,7 +78,7 @@ export default function EditDonationScreen() {
     } catch (err) {
       if (isDbError(err, 'INSUFFICIENT_DUE')) {
         Alert.alert('Amount too high', `You can donate at most ${formatMoney(err.details.remaining)} for ${typeLabel} here.`);
-      } else {
+      } else if (!handleBalanceError(err)) {
         console.error('Failed to update donation:', err);
         Alert.alert('Could not save', 'Something went wrong while saving. Please try again.');
       }
@@ -128,6 +129,7 @@ export default function EditDonationScreen() {
               value={form.amount}
               onChangeText={(amount) => set({ amount })}
             />
+            <AvailableBalanceHint amount={form.amount} oldAmount={original?.amount ?? 0} />
           </FormField>
           <FormField label="To Whom">
             <FormTextInput

@@ -3,7 +3,7 @@ jest.mock('expo-sqlite', () => ({
   openDatabaseAsync: async () => require('../test-utils/dbState').state.current,
 }));
 
-import { setupFreshDb } from '../test-utils/setupDb';
+import { giveIncome, setupFreshDb } from '../test-utils/setupDb';
 import {
   addDonation,
   deleteDonation,
@@ -34,6 +34,7 @@ const give = (type: 'zakat' | 'sadqa', amount: number, extra: { recipient?: stri
 let ctx: Awaited<ReturnType<typeof setupFreshDb>>;
 beforeEach(async () => {
   ctx = await setupFreshDb();
+  await giveIncome(ctx.db);
 });
 
 describe('To Be Donated (ledger model)', () => {

@@ -19,6 +19,8 @@ import { AppColors } from '@/constants/colors';
 import { SelectField } from '@/components/ui/SelectField';
 import { PAYMENT_OPTIONS } from '@/constants/options';
 import { openExpenseEditor, openHistory } from '@/utils/navigation';
+import { AvailableBalanceHint } from '@/components/AvailableBalanceHint';
+import { handleBalanceError } from '@/utils/dialogs';
 
 export default function AddExpenseScreen() {
   const styles = useThemedStyles(makeStyles);
@@ -114,6 +116,8 @@ const handleSave = async () => {
     // Success popup
     Alert.alert('Success', 'Expense saved successfully!');
   } catch (error) {
+    // Not enough balance / no income yet: explain, and keep what the user typed.
+    if (handleBalanceError(error)) return;
     console.error('Failed to save expense:', error);
 
     // Failure popup
@@ -189,6 +193,7 @@ const handleSave = async () => {
           value={amount}
           onChangeText={setAmount}
         />
+        <AvailableBalanceHint amount={amount} />
 
         <View style={styles.rowBetween}>
           <AppText style={styles.label}>Category</AppText>
