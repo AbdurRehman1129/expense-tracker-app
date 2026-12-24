@@ -3,6 +3,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 /** Every user-data table, in dependency order (parents first). */
 export const TABLES = [
   'categories',
+  'projects',
   'expenses',
   'income',
   'donations',

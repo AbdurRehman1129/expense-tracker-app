@@ -1,3 +1,4 @@
+import { withBudgetAlert } from '@/utils/budgetAlert';
 import { Alert } from 'react-native';
 import {
   getDueRecurringExpenses,
@@ -47,7 +48,7 @@ export async function checkAndPromptRecurringExpenses() {
             onPress: async () => {
               try {
                 // All the missed payments and the new due date are saved together, or not at all.
-                await confirmRecurringDue(item, missed);
+                await withBudgetAlert(() => confirmRecurringDue(item, missed));
               } catch (err) {
                 // Balance too low: nothing was added and the payment stays due.
                 if (!handleBalanceError(err)) {

@@ -132,8 +132,6 @@ export default function HistoryScreen() {
     }
   };
 
-  const categoryName = (id: number) => categories.find((c) => c.id === id)?.name ?? 'Unknown';
-
   const handleDelete = (kind: HistoryTab, id: number) => {
     const run = async () => {
       try {
@@ -160,6 +158,32 @@ export default function HistoryScreen() {
       run
     );
   };
+
+  // Rows get callbacks that never change, so memoised rows skip re-rendering.
+  const deleteRef = useRef(handleDelete);
+  useEffect(() => {
+    deleteRef.current = handleDelete;
+  });
+  const deleteExpenseRow = useCallback((id: number) => deleteRef.current('expenses', id), []);
+  const deleteIncomeRow = useCallback((id: number) => deleteRef.current('income', id), []);
+  const deleteDonationRow = useCallback((id: number) => deleteRef.current('donations', id), []);
+  const editIncome = useCallback((x: Income) => openIncomeEditor(x.id), []);
+  const editDonation = useCallback((x: Donation) => openDonationEditor(x.id), []);
+
+  const renderItem = useCallback(
+    ({ item }: { item: Row }) => {
+      if (tab === 'expenses') {
+        const e = item as Expense;
+        const name = categories.find((c) => c.id === e.category_id)?.name ?? 'Unknown';
+        return <ExpenseListItem expense={e} categoryName={name} onEdit={openExpenseEditor} onDelete={deleteExpenseRow} />;
+      }
+      if (tab === 'income') {
+        return <IncomeListItem income={item as Income} onEdit={editIncome} onDelete={deleteIncomeRow} />;
+      }
+      return <DonationListItem donation={item as Donation} onEdit={editDonation} onDelete={deleteDonationRow} />;
+    },
+    [tab, categories, deleteExpenseRow, deleteIncomeRow, deleteDonationRow, editIncome, editDonation]
+  );
 
   const header = (
     <View style={styles.header}>
@@ -214,29 +238,10 @@ export default function HistoryScreen() {
       keyExtractor={(item) => `${tab}-${item.id}`}
       keyboardShouldPersistTaps="handled"
       ListHeaderComponent={header}
-      renderItem={({ item }) => {
-        if (tab === 'expenses') {
-          const e = item as Expense;
-          return (
-            <ExpenseListItem
-              expense={e}
-              categoryName={categoryName(e.category_id)}
-              onEdit={openExpenseEditor}
-              onDelete={(id) => handleDelete('expenses', id)}
-            />
-          );
-        }
-        if (tab === 'income') {
-          const i = item as Income;
-          return (
-            <IncomeListItem income={i} onEdit={(x) => openIncomeEditor(x.id)} onDelete={(id) => handleDelete('income', id)} />
-          );
-        }
-        const d = item as Donation;
-        return (
-          <DonationListItem donation={d} onEdit={(x) => openDonationEditor(x.id)} onDelete={(id) => handleDelete('donations', id)} />
-        );
-      }}
+      renderItem={renderItem}
+      initialNumToRender={10}
+      maxToRenderPerBatch={10}
+      windowSize={7}
       onEndReached={loadMore}
       onEndReachedThreshold={0.4}
       ListEmptyComponent={

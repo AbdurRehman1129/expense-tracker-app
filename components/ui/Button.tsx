@@ -6,7 +6,7 @@ import { useThemedStyles } from '@/contexts/ThemeContext';
 type Props = {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'danger' | 'ghost';
+  variant?: 'primary' | 'success' | 'warning' | 'danger' | 'ghost';
   loading?: boolean;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -33,13 +33,17 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled,
 
 const makeStyles = (c: AppColors) =>
   StyleSheet.create({
-    base: { borderRadius: 8, paddingVertical: 14, alignItems: 'center', justifyContent: 'center' },
+    base: { borderRadius: 8, paddingVertical: 11, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
     primary: { backgroundColor: '#2563eb' },
-    danger: { backgroundColor: c.dangerBg },
-    ghost: { borderWidth: 1, borderColor: c.border },
+    success: { backgroundColor: '#16a34a' },
+    warning: { backgroundColor: '#d97706' },
+    danger: { backgroundColor: '#dc2626' },
+    ghost: { borderWidth: 1, borderColor: c.primary },
     disabled: { opacity: 0.6 },
-    text: { fontSize: 16, fontWeight: '600' },
+    text: { fontSize: 14, textAlign: 'center', fontWeight: '600' },
     primaryText: { color: '#fff' },
-    dangerText: { color: c.danger },
-    ghostText: { color: c.text },
+    successText: { color: '#fff' },
+    warningText: { color: '#fff' },
+    dangerText: { color: '#fff' },
+    ghostText: { color: c.primary },
   });

@@ -6,6 +6,7 @@ export interface Category {
 }
 
 export interface Expense {
+  project_id?: number | null;
   id: number;
   amount: number;
   category_id: number;
@@ -31,6 +32,7 @@ export interface Income {
 export type DonationType = 'zakat' | 'sadqa' ;
 
 export interface Donation {
+  project_id?: number | null;
   id: number;
   type: DonationType;
   recipient: string | null;

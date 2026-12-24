@@ -90,8 +90,12 @@ export async function addDonation(donation: {
   date: string;
   note?: string;
   linked_income_id?: number;
+  /** Set for Sadqa-funded project spending: keeps the category the user picked. */
+  category_id?: number;
+  project_id?: number;
+  payment_method?: string;
 }): Promise<number> {
-  const categoryId = await getDonationCategoryId();
+  const categoryId = donation.category_id ?? (await getDonationCategoryId());
 
   return runInTransaction(async () => {
     const db = await getDatabase();
@@ -106,11 +110,13 @@ export async function addDonation(donation: {
       date: donation.date,
       note: expenseNote(donation.type, donation.recipient),
       source: 'donation',
+      project_id: donation.project_id,
+      payment_method: donation.payment_method,
     });
 
     const result = await db.runAsync(
-      `INSERT INTO donations (type, recipient, amount, date, note, linked_income_id, linked_expense_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO donations (type, recipient, amount, date, note, linked_income_id, linked_expense_id, project_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         donation.type,
         donation.recipient ?? null,
@@ -119,6 +125,7 @@ export async function addDonation(donation: {
         donation.note ?? null,
         donation.linked_income_id ?? null,
         expenseId,
+        donation.project_id ?? null,
       ]
     );
 
@@ -142,7 +149,8 @@ export async function updateDonation(id: number, updates: Partial<Donation>): Pr
     const existing = await db.getFirstAsync<Donation>('SELECT * FROM donations WHERE id = ?', [id]);
     if (!existing) return;
 
-    const type = updates.type ?? existing.type;
+    // A project's donation is always Sadqa.
+    const type = existing.project_id ? 'sadqa' : (updates.type ?? existing.type);
     const amount = updates.amount ?? existing.amount;
     const recipient = updates.recipient !== undefined ? updates.recipient : existing.recipient;
     const date = updates.date ?? existing.date;

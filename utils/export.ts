@@ -1,4 +1,5 @@
-import { File, Paths } from 'expo-file-system';
+import { Alert } from 'react-native';
+import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import * as Print from 'expo-print';
 
@@ -19,6 +20,30 @@ export function rowsToCsv(headers: string[], rows: (string | number | null | und
   return lines.join('\n');
 }
 
+/** Lets the person save the finished file into a folder, or share it. */
+async function deliver(file: File, mimeType: string, UTI?: string): Promise<void> {
+  const choice = await new Promise<'save' | 'share' | null>((resolve) =>
+    Alert.alert('Report ready', file.name, [
+      { text: 'Cancel', style: 'cancel', onPress: () => resolve(null) },
+      { text: 'Share', onPress: () => resolve('share') },
+      { text: 'Save to phone', onPress: () => resolve('save') },
+    ], { onDismiss: () => resolve(null) })
+  );
+  if (choice === 'save') {
+    let folder: Directory;
+    try {
+      folder = await Directory.pickDirectoryAsync();
+    } catch {
+      return; // The folder picker was closed.
+    }
+    folder.createFile(file.name, mimeType).write(await file.bytes());
+    Alert.alert('Saved', file.name);
+  } else if (choice === 'share') {
+    if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing is not available on this device.');
+    await Sharing.shareAsync(file.uri, { mimeType, dialogTitle: 'Export Report', UTI });
+  }
+}
+
 async function writeAndShare(filename: string, content: string, mimeType: string): Promise<void> {
   const file = new File(Paths.cache, filename);
   if (file.exists) {
@@ -26,12 +51,7 @@ async function writeAndShare(filename: string, content: string, mimeType: string
   }
   file.create();
   file.write(content);
-
-  const available = await Sharing.isAvailableAsync();
-  if (!available) {
-    throw new Error('Sharing is not available on this device.');
-  }
-  await Sharing.shareAsync(file.uri, { mimeType, dialogTitle: 'Export Report' });
+  await deliver(file, mimeType);
 }
 
 export async function exportCsv(filename: string, headers: string[], rows: (string | number | null | undefined)[][]): Promise<void> {
@@ -72,9 +92,5 @@ export async function exportPdf(filename: string, title: string, subtitle: strin
   const generated = new File(uri);
   generated.copy(target);
 
-  const available = await Sharing.isAvailableAsync();
-  if (!available) {
-    throw new Error('Sharing is not available on this device.');
-  }
-  await Sharing.shareAsync(target.uri, { mimeType: 'application/pdf', dialogTitle: 'Export Report', UTI: 'com.adobe.pdf' });
+  await deliver(target, 'application/pdf', 'com.adobe.pdf');
 }

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { Donation } from '@/types';
 import { AppText } from '@/components/ui/AppText';
@@ -22,7 +23,7 @@ const TYPE_COLORS: Record<string, string> = {
   sadqa: '#0891b2',
 };
 
-export default function DonationListItem({ donation, onDelete, onEdit }: Props) {
+function DonationListItem({ donation, onDelete, onEdit }: Props) {
   const styles = useThemedStyles(makeStyles);
   return (
     <TouchableOpacity
@@ -40,6 +41,7 @@ export default function DonationListItem({ donation, onDelete, onEdit }: Props) 
         </View>
         <AppText style={styles.recipient}>{donation.recipient || 'Unspecified'}</AppText>
         <AppText style={styles.date}>{donation.date}</AppText>
+        {donation.project_id ? <AppText style={styles.note}>📁 Project expense</AppText> : null}
         {donation.note ? <AppText style={styles.note}>{donation.note}</AppText> : null}
       </View>
       <View style={styles.right}>
@@ -81,3 +83,5 @@ const makeStyles = (c: AppColors) =>
     edit: { fontSize: 12, color: c.primary },
     delete: { fontSize: 12, color: c.danger },
   });
+
+export default memo(DonationListItem);

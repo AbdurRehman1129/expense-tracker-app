@@ -22,6 +22,7 @@ export type NewExpense = {
   payment_method?: string;
   source?: 'manual' | 'donation';
   linked_donation_id?: number;
+  project_id?: number | null;
 };
 
 /**
@@ -30,8 +31,8 @@ export type NewExpense = {
  */
 export async function insertExpenseRow(db: SQLiteDatabase, expense: NewExpense): Promise<number> {
   const result = await db.runAsync(
-    `INSERT INTO expenses (amount, category_id, date, note, payment_method, source, linked_donation_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO expenses (amount, category_id, date, note, payment_method, source, linked_donation_id, project_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       expense.amount,
       expense.category_id,
@@ -40,6 +41,7 @@ export async function insertExpenseRow(db: SQLiteDatabase, expense: NewExpense):
       expense.payment_method ?? null,
       expense.source ?? 'manual',
       expense.linked_donation_id ?? null,
+      expense.project_id ?? null,
     ]
   );
   return result.lastInsertRowId;

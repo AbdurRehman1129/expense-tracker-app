@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { Expense } from '@/types';
 import { AppText } from '@/components/ui/AppText';
@@ -13,7 +14,7 @@ interface Props {
   onEdit?: (expense: Expense) => void;
 }
 
-export default function ExpenseListItem({ expense, categoryName, onDelete, onEdit }: Props) {
+function ExpenseListItem({ expense, categoryName, onDelete, onEdit }: Props) {
   const styles = useThemedStyles(makeStyles);
   const fromDonation = expense.source === 'donation';
 
@@ -68,3 +69,5 @@ const makeStyles = (c: AppColors) =>
     edit: { fontSize: 12, color: c.primary },
     delete: { fontSize: 12, color: c.danger },
   });
+
+export default memo(ExpenseListItem);

@@ -1,7 +1,9 @@
 import { useState, useCallback } from 'react';
-import { View, StyleSheet, TouchableOpacity, ScrollView, Dimensions, Alert, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, ScrollView, useWindowDimensions, Alert, ActivityIndicator } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { PieChart, LineChart } from 'react-native-chart-kit';
+import { DonutChart, sliceColor } from '@/components/charts/DonutChart';
+import { escapeHtml } from '@/utils/reports';
+import { LineChart } from 'react-native-chart-kit';
 
 import { getTotalExpenses, getExpensesByCategory, getMonthlyExpenseTrend, getExpenseRowsForExport } from '@/db/expenses';
 import { getTotalIncome, getIncomeRowsForExport } from '@/db/income';
@@ -17,8 +19,6 @@ type RangeMode = 'month' | 'year' | 'all';
 type TypeFilter = 'all' | 'expense' | 'income' | 'donation';
 type CategoryTotal = { category_id: number; category_name: string; total: number };
 
-const CHART_COLORS = ['#2563eb', '#16a34a', '#ea580c', '#7c3aed', '#0891b2', '#d33', '#888'];
-const screenWidth = Dimensions.get('window').width;
 
 function rangeLabel(mode: RangeMode) {
   if (mode === 'month') return 'This Month';
@@ -28,6 +28,7 @@ function rangeLabel(mode: RangeMode) {
 
 export default function ReportsScreen() {
   const styles = useThemedStyles(makeStyles);
+  const { width: screenWidth } = useWindowDimensions();
   const { colors } = useTheme();
   const [rangeMode, setRangeMode] = useState<RangeMode>('month');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
@@ -74,14 +75,6 @@ export default function ReportsScreen() {
       loadData();
     }, [loadData])
   );
-
-  const chartData = categoryData.map((cat, index) => ({
-    name: cat.category_name,
-    amount: cat.total,
-    color: CHART_COLORS[index % CHART_COLORS.length],
-    legendFontColor: colors.text,
-    legendFontSize: 12,
-  }));
 
   const trendLabels = trend.map((t) => t.month.slice(5)); // "MM"
   const trendValues = trend.map((t) => t.total);
@@ -182,12 +175,12 @@ export default function ReportsScreen() {
       `;
 
       const tableRows = rows
-        .map((row) => `<tr>${row.map((cell) => `<td>${String(cell)}</td>`).join('')}</tr>`)
+        .map((row) => `<tr>${row.map((cell) => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`)
         .join('');
       const tableHtml = `
-        <div class="section-title">${tableTitle}</div>
+        <div class="section-title">${escapeHtml(tableTitle)}</div>
         <table>
-          <thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead>
+          <thead><tr>${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
           <tbody>${tableRows}</tbody>
         </table>
       `;
@@ -265,19 +258,17 @@ export default function ReportsScreen() {
           )}
 
           <AppText style={styles.sectionTitle}>Spending by Category</AppText>
-          {chartData.length === 0 ? (
+          {categoryData.length === 0 ? (
             <AppText style={styles.empty}>No expenses in this period.</AppText>
           ) : (
-            <PieChart
-              data={chartData}
-              width={screenWidth - 32}
-              height={200}
-              chartConfig={{ color: () => colors.text }}
-              accessor="amount"
-              backgroundColor="transparent"
-              paddingLeft="8"
-              absolute
-            />
+            <>
+              <DonutChart values={categoryData.map((c) => c.total)} />
+              {categoryData.map((c, i) => (
+                <AppText key={c.category_id} style={{ marginHorizontal: 16, marginBottom: 4, color: sliceColor(i) }}>
+                  ● <AppText>{c.category_name}: {formatMoney(c.total)}</AppText>
+                </AppText>
+              ))}
+            </>
           )}
 
           <AppText style={styles.sectionTitle}>Monthly Trend (Last 6 Months)</AppText>

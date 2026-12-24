@@ -1,3 +1,4 @@
+import { withBudgetAlert } from '@/utils/budgetAlert';
 import { useState, useCallback } from 'react';
 import { useDateField } from '@/hooks/use-today';
 import { toDateString, parseDateString } from '@/utils/date';
@@ -90,13 +91,13 @@ export default function DonationScreen() {
       return;
     }
 
-    await addDonation({
+    await withBudgetAlert(() => addDonation({
       type,
       recipient: recipient.trim() || undefined,
       amount: numericAmount,
       date,
       note: note.trim() || undefined,
-    });
+    }));
 
     setAmount('');
     setRecipient('');

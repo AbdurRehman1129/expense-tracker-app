@@ -1,3 +1,4 @@
+import { withBudgetAlert } from '@/utils/budgetAlert';
 import { useEffect, useState } from 'react';
 import { Alert, Keyboard } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -66,13 +67,13 @@ export default function EditExpenseScreen() {
 
     setSaving(true);
     try {
-      await updateExpense(expenseId, {
+      await withBudgetAlert(() => updateExpense(expenseId, {
         amount,
         category_id: form.categoryId,
         date: form.date,
         payment_method: form.payment,
         note: form.note.trim() || null,
-      });
+      }));
       scheduleDailyReminder().catch((err) => console.error('Failed to reschedule reminder:', err));
       notifySaved('Expense updated.', () => router.back());
     } catch (err) {

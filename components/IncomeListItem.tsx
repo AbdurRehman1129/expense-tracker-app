@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { Income } from '@/types';
 import { AppText } from '@/components/ui/AppText';
@@ -12,7 +13,7 @@ interface Props {
   onEdit?: (income: Income) => void;
 }
 
-export default function IncomeListItem({ income, onDelete, onEdit }: Props) {
+function IncomeListItem({ income, onDelete, onEdit }: Props) {
   const styles = useThemedStyles(makeStyles);
   return (
     <TouchableOpacity
@@ -63,3 +64,5 @@ const makeStyles = (c: AppColors) =>
     edit: { fontSize: 12, color: c.primary },
     delete: { fontSize: 12, color: c.danger },
   });
+
+export default memo(IncomeListItem);

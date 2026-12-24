@@ -145,9 +145,31 @@ async function v2LedgerAndIndexes(db: SQLiteDatabase): Promise<void> {
   `);
 }
 
+// v3 = projects with an overall budget.
+async function v3Projects(db: SQLiteDatabase): Promise<void> {
+  await db.execAsync(`
+    CREATE TABLE IF NOT EXISTS projects (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      total_budget REAL NOT NULL,
+      start_date TEXT,
+      end_date TEXT,
+      status TEXT NOT NULL DEFAULT 'active',
+      is_sadqa INTEGER NOT NULL DEFAULT 0,
+      notes TEXT,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT
+    );
+  `);
+  await ensureColumn(db, 'expenses', 'project_id', 'INTEGER REFERENCES projects(id)');
+  await ensureColumn(db, 'donations', 'project_id', 'INTEGER REFERENCES projects(id)');
+  await db.execAsync('CREATE INDEX IF NOT EXISTS idx_expenses_project ON expenses(project_id);');
+}
+
 export const migrations: Migration[] = [
   { version: 1, name: 'baseline schema', up: v1Baseline },
   { version: 2, name: 'ledger model, updated_at, indexes', up: v2LedgerAndIndexes },
+  { version: 3, name: 'projects', up: v3Projects },
 ];
 
 export const LATEST_SCHEMA_VERSION = migrations[migrations.length - 1].version;
