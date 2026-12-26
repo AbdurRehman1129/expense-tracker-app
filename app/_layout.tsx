@@ -1,3 +1,4 @@
+import '@/utils/notificationTask';
 import 'react-native-get-random-values';
 import {
   DarkTheme,
@@ -27,7 +28,7 @@ import {
   requestNotificationPermissions,
   registerNotificationCategories,
   scheduleDailyReminder,
-  scheduleSnoozeReminder,
+  snoozeFromNotification,
 } from '@/utils/notifications';
 import { checkAndPromptRecurringExpenses } from '@/utils/recurringCheck';
 import { checkSadqaReminder } from '@/utils/sadqaReminderCheck';
@@ -98,12 +99,14 @@ function ThemedNavigation() {
   useEffect(() => {
     if (!response || !navigationKey) return;
     Notifications.clearLastNotificationResponseAsync().catch(console.error);
+    // Android keeps a notification on screen after a button press, so remove it ourselves.
+    Notifications.dismissNotificationAsync(response.notification.request.identifier).catch(console.error);
     const testAt = response.notification.request.content.data?.testAt;
     if (typeof testAt === 'number') {
       const late = Math.max(0, Math.round((response.notification.date - testAt) / 1000));
       Alert.alert('Test result', `The reminder arrived ${late} seconds after its scheduled time.`);
     } else if (response.actionIdentifier === 'snooze') {
-      scheduleSnoozeReminder(60).catch(console.error);
+      snoozeFromNotification(response.notification.request.identifier).catch(console.error);
     } else {
       router.push('/(tabs)/add-expense');
     }

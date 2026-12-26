@@ -7,11 +7,10 @@ import { formatMoney } from '@/utils/money';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
     shouldShowBanner: true,
     shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
   }),
 });
 
@@ -38,8 +37,8 @@ export async function requestNotificationPermissions() {
 /** Registers the "Log Now" / "Snooze" action buttons shown on the daily reminder. Call once at startup. */
 export async function registerNotificationCategories() {
   await Notifications.setNotificationCategoryAsync(DAILY_REMINDER_CATEGORY, [
-    { identifier: 'log-now', buttonTitle: 'Log Now', options: { opensAppToForeground: true } },
-    { identifier: 'snooze', buttonTitle: 'Snooze 1h', options: { opensAppToForeground: true } },
+    { identifier: 'log-now', buttonTitle: '📝 Log Now', options: { opensAppToForeground: true } },
+    { identifier: 'snooze', buttonTitle: '⏰ Snooze 1h', options: { opensAppToForeground: false } },
   ]);
 }
 
@@ -122,6 +121,22 @@ export async function scheduleSnoozeReminder(minutes: number) {
       categoryIdentifier: DAILY_REMINDER_CATEGORY,
     },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(Date.now() + minutes * 60_000), channelId: REMINDER_CHANNEL },
+  });
+}
+
+/**
+ * Snoozes without opening the app and confirms with a notification.
+ * Safe to call twice for one tap (background task and in-app listener).
+ */
+export async function snoozeFromNotification(notificationId?: string) {
+  if (notificationId) await Notifications.dismissNotificationAsync(notificationId);
+  await scheduleSnoozeReminder(60);
+  const until = new Date(Date.now() + 60 * 60_000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  // A fixed identifier means a repeat call replaces the message instead of adding one.
+  await Notifications.scheduleNotificationAsync({
+    identifier: 'snooze-confirm',
+    content: { title: '✅ Reminder snoozed', body: `We'll remind you again at about ${until}.` },
+    trigger: { channelId: ALERT_CHANNEL },
   });
 }
 
