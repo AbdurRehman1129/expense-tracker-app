@@ -30,7 +30,7 @@ async function deliver(file: File, mimeType: string, UTI?: string): Promise<void
     ], { onDismiss: () => resolve(null) })
   );
   if (choice === 'save') {
-    let folder: Directory;
+    let folder: Awaited<ReturnType<typeof Directory.pickDirectoryAsync>>;
     try {
       folder = await Directory.pickDirectoryAsync();
     } catch {

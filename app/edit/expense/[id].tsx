@@ -65,11 +65,13 @@ export default function EditExpenseScreen() {
       return;
     }
 
+    // Keep the checked value: TypeScript forgets the null check inside a callback.
+    const categoryId = form.categoryId;
     setSaving(true);
     try {
       await withBudgetAlert(() => updateExpense(expenseId, {
         amount,
-        category_id: form.categoryId,
+        category_id: categoryId,
         date: form.date,
         payment_method: form.payment,
         note: form.note.trim() || null,
