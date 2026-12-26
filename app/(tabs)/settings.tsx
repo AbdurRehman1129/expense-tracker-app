@@ -3,6 +3,7 @@ import { View, StyleSheet, ScrollView, TouchableOpacity, Switch, Platform, Alert
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { router, useFocusEffect } from 'expo-router';
 import { getSetting, setSetting } from '@/db/settings';
+import { ReminderReliability } from '@/components/ReminderReliability';
 import { scheduleDailyReminder } from '@/utils/notifications';
 import { AppText } from '@/components/ui/AppText';
 import { ThemePreference, useTheme, useThemedStyles } from '@/contexts/ThemeContext';
@@ -94,11 +95,6 @@ export default function SettingsScreen() {
     await setSetting('sadqa_reminder_day', String(day));
   };
 
-  const handleTestReminder = async () => {
-    await scheduleDailyReminder();
-    Alert.alert('Scheduled', 'Your daily reminder has been (re)scheduled based on current settings.');
-  };
-
   if (loading) {
     return (
       <View style={styles.center}>
@@ -148,13 +144,9 @@ export default function SettingsScreen() {
           You&apos;ll get a daily reminder at this time — unless you&apos;ve already logged an
           expense that day. Tapping the notification opens Add Expense; you can also snooze it by an hour.
         </AppText>
-
-        {reminderEnabled && (
-          <TouchableOpacity style={styles.testButton} onPress={handleTestReminder}>
-            <AppText style={styles.testButtonText}>Reschedule Now</AppText>
-          </TouchableOpacity>
-        )}
       </View>
+
+      <ReminderReliability />
 
       <AppText style={styles.sectionTitle}>Monthly Sadqa Reminder</AppText>
       <View style={styles.card}>
